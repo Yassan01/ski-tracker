@@ -32,7 +32,10 @@ final class WatchModel: NSObject {
         let demo = arguments.firstIndex(of: "-demo").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
         store = demo == nil ? DayStore() : DayStore(folder: .temporaryDirectory.appending(path: "Demo"))
         super.init()
-        if let demo { return showDemo(demo) }
+        if let demo {
+            showDemo(demo)
+            return
+        }
         area = store.area()
         lastLift = store.load(LastLift.self, "lastLift") ?? LastLift()
         recover()
