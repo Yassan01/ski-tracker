@@ -150,7 +150,9 @@ I'm waiting for it. To go on without the Watch, type s and press Return."
 
 # MARK: Building
 
-field() { security cms -D -i "$1" 2>/dev/null | plutil -extract "$2" raw -o - - 2>/dev/null; }
+# Apple's permission for an app is a readable list inside a signature.
+permission() { LC_ALL=C sed -n -e '/<?xml/,/<\/plist>/{' -e 's/^.*<?xml/<?xml/' -e 's/<\/plist>.*$/<\/plist>/' -e p -e '}' "$1" 2>/dev/null; }
+field() { permission "$1" | plutil -extract "$2" raw -o - - 2>/dev/null; }
 
 # When the first of the app's parts stops working, in seconds since 1970.
 app_until() {
@@ -242,9 +244,9 @@ put_on() {
   local kind=$1 path=$app udid
   udid=$(saved "$kind")
   if [ "$kind" = watch ]; then path=$app/Watch/SkiTrackerWatch.app; fi
-  if ! security cms -D -i "$path/embedded.mobileprovision" 2>/dev/null | grep -q "$udid"; then
+  if ! permission "$path/embedded.mobileprovision" | grep "$udid" >/dev/null; then
     rm -f "$data/known-$kind"
-    problem="Apple doesn't know this $(name_of "$kind") yet. Double-click Install.command again, with the $(name_of "$kind") unlocked."
+    problem="Apple doesn't know this $(name_of "$kind") yet, so it has to be prepared again."
     return 1
   fi
   say "Installing on the $(name_of "$kind")."
@@ -390,8 +392,10 @@ choose iOS and watchOS when it asks, and then start this again."
       say "$problem"
       read -r -p "Unlock the $(name_of $kind) and press Return to try again, or type s to skip it: " answer || break
       [ "$answer" = s ] && break
+      [ -e "$data/known-$kind" ] || build || say "$problem"
     done
   done
+  [ -n "$(saved until-phone)$(saved until-watch)" ] || fail "Nothing was installed. Double-click Install.command to try again."
   every_hour || say "The automatic renewal could not be turned on."
   over_wifi
   say "Done. If the iPhone says it doesn't trust the developer: Settings → General → VPN & Device Management → your Apple ID → Trust.

@@ -21,10 +21,14 @@ xcrun devicectl list devices --timeout 5 --json-output "$box/real.json" >/dev/nu
 xcrun devicectl device install app --help | grep -E "^USAGE|--device|--timeout"
 xcrun devicectl device info lockState --help | grep -E "^USAGE"
 xcrun devicectl manage pair --help | grep -E "^USAGE"
-xcodebuild -help | grep -E "allowProvisioning|destination-timeout|checkFirstLaunch|downloadPlatform"
+xcodebuild -help 2>&1 | grep -E "allowProvisioning|destination-timeout|checkFirstLaunch|downloadPlatform"
 
 echo "== Pretend tools"
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$FAKE/key" -out "$FAKE/cert" -days 2 -subj /CN=Test 2>/dev/null
+cat >"$FAKE/bin/sign" <<'FAKE'
+#!/bin/bash
+# Wraps a list the way Apple's signature does: unreadable bytes directly before and after it.
+{ printf '0\202\377\000\001\n\000\240\202'; cat "$1"; printf '\000\240\202\n\377\000'; } >"$2"
+FAKE
 cat >"$repo/scripts/generate.sh" <<'FAKE'
 FAKE
 cat >"$FAKE/bin/xcodebuild" <<'FAKE'
@@ -51,7 +55,8 @@ permit() {
 <key>ProvisionedDevices</key><array>$(sort -u "$FAKE/known" | sed 's/.*/<string>&<\/string>/')</array>
 </dict></plist>
 PLIST
-    openssl smime -sign -binary -nodetach -outform DER -signer "$FAKE/cert" -inkey "$FAKE/key" -in "$FAKE/plist" -out "$saved"
+    printf %s "$(cat "$FAKE/plist")" >"$FAKE/list"
+    sign "$FAKE/list" "$saved"
   fi
   mkdir -p "$2" && cp "$saved" "$2/embedded.mobileprovision"
 }
@@ -103,7 +108,7 @@ run() { : >"$FAKE/calls"; "$repo/Install.command" "$@" >"$box/output" 2>&1; }
 check() { # what, then a command that must succeed
   local what=$1
   shift
-  if "$@"; then echo "ok    $what"; else echo "error: $what"; failed=1; sed 's/^/      | /' "$FAKE/calls" "$box/output"; tail -5 "$data/log.txt" 2>/dev/null; fi
+  if "$@"; then echo "ok    $what"; else echo "error: $what"; [ $failed = 1 ] || { sed 's/^/      | /' "$FAKE/calls" "$box/output"; tail -5 "$data/log.txt"; } 2>/dev/null; failed=1; fi
 }
 called() { grep -q -- "$1" "$FAKE/calls"; }
 not() { ! "$@"; }
@@ -112,9 +117,8 @@ age() { # Makes everything look as if this many days are left.
   local file
   for file in built until-phone until-watch; do echo $((now + $1 * day)) >"$data/$file"; done
   for file in "$profiles"/*.mobileprovision; do
-    security cms -D -i "$file" >"$box/old"
-    plutil -replace ExpirationDate -date "$(date -u -r $((now + $1 * day)) +%Y-%m-%dT%H:%M:%SZ)" "$box/old"
-    openssl smime -sign -binary -nodetach -outform DER -signer "$FAKE/cert" -inkey "$FAKE/key" -in "$box/old" -out "$file"
+    LC_ALL=C sed "s/<date>.*<\/date>/<date>$(date -u -r $((now + $1 * day)) +%Y-%m-%dT%H:%M:%SZ)<\/date>/" "$file" >"$box/old"
+    mv "$box/old" "$file"
   done
 }
 
@@ -179,7 +183,17 @@ rm "$FAKE/broken"
 run </dev/null
 check "a double-click renews at once" fresh watch
 
+echo "== Nothing could be installed"
+run --off
+echo "device install app" >"$FAKE/locked"
+run <<<"2"
+check "doesn't claim to be done" not grep -q "Done" "$box/output"
+check "says so" grep -q "Nothing was installed" "$box/output"
+rm "$FAKE/locked"
+
 echo "== Turned off"
+run <<<"2"
+check "on" [ -e "$HOME/Library/LaunchAgents/io.github.yassan01.skitracker.renew.plist" ]
 run --off
 check "removes the hourly check" [ ! -e "$HOME/Library/LaunchAgents/io.github.yassan01.skitracker.renew.plist" ]
 exit $failed
