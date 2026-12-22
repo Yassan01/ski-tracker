@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tracking:
+    name: Tracking tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift --version
+      - run: swift test --package-path Packages/SkiCore
+
+  apps:
+    name: iPhone and Watch
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: |
+          sw_vers -productVersion
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project SkiTracker.xcodeproj -scheme SkiTracker \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- build | tee build.log | grep -E "error:|warning: [^M]|BUILD|\*\*" || (tail -60 build.log; exit 1)
+      - name: Screenshots
+        run: ./scripts/screenshots.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
