@@ -46,11 +46,11 @@ struct PisteMapView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("\(piste.tag.title), \(piste.tag.difficulty?.label ?? "unknown difficulty")")
                     }
+                    .annotationTitles(.hidden)
                 }
             }
             if !model.isDemo { UserAnnotation() }
         }
-        .annotationTitles(.hidden)
         .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
         .safeAreaInset(edge: .top) { filters }
         .safeAreaInset(edge: .bottom) { sheet }

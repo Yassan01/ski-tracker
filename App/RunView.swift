@@ -85,12 +85,11 @@ struct RunView: View {
                     .stroke(band.color, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
             }
             if let first = points.first, let last = points.last {
-                Annotation("Start", coordinate: first.coordinate.map) { dot(.white) }
-                Annotation("End", coordinate: last.coordinate.map) { dot(Palette.ink) }
+                Annotation("Start", coordinate: first.coordinate.map) { dot(.white) }.annotationTitles(.hidden)
+                Annotation("End", coordinate: last.coordinate.map) { dot(Palette.ink) }.annotationTitles(.hidden)
             }
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-        .annotationTitles(.hidden)
     }
 
     private func dot(_ fill: Color) -> some View {
