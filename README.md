@@ -19,6 +19,10 @@ An open source ski app for iPhone and Apple Watch. Tap Start once in the morning
 - Shows friends on the map, without the server knowing who or where they are
 - Exports a day as GPX
 
+## Installing it
+
+The app isn't in the App Store. You can put it on your own iPhone and Watch from a Windows PC with a free Apple ID: [here is how](install/README.md). It then has to be renewed every 7 days.
+
 ## Privacy
 
 There is no account and no tracking. Your days are files on your own device, and the watch also saves a workout to Apple Health. Photos are only read, never copied.
@@ -65,6 +69,7 @@ swift test --package-path Packages/SkiCore
 | `Widgets` | Lock Screen and Dynamic Island |
 | `Shared` | Sensors, storage, design and the phone and watch connection |
 | `server` | Friends server |
+| `install` | How to install the app with a free Apple ID |
 
 ## License
 

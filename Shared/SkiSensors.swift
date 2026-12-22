@@ -29,8 +29,9 @@ final class SkiSensors: NSObject, CLLocationManagerDelegate {
         fuser = AltitudeFuser()
         barometer = nil
         if permission == .notDetermined { location.requestWhenInUseAuthorization() }
-        #if os(iOS)
+        // On the watch this keeps recording even when there is no workout, for example without access to Health.
         location.allowsBackgroundLocationUpdates = true
+        #if os(iOS)
         location.pausesLocationUpdatesAutomatically = false
         location.showsBackgroundLocationIndicator = true
         #endif
@@ -46,9 +47,7 @@ final class SkiSensors: NSObject, CLLocationManagerDelegate {
         running = false
         location.stopUpdatingLocation()
         altimeter.stopRelativeAltitudeUpdates()
-        #if os(iOS)
         location.allowsBackgroundLocationUpdates = false
-        #endif
     }
 
     /// A single position, only if the user has already agreed.

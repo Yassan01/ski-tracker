@@ -92,6 +92,7 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: io.github.yassan01.skitracker
         WKBackgroundModes: [workout-processing]
+        UIBackgroundModes: [location]
         NSLocationWhenInUseUsageDescription: Records your runs, speed and distance.
         NSMotionUsageDescription: Uses the barometer to measure height exactly.
         NSHealthShareUsageDescription: Shows your heart rate while you ski.

@@ -1,0 +1,79 @@
+diff --git a/vendor/isideload/isideload/src/dev/app_ids.rs b/vendor/isideload/isideload/src/dev/app_ids.rs
+index 2e0e640..c2943bb 100644
+--- a/vendor/isideload/isideload/src/dev/app_ids.rs
++++ b/vendor/isideload/isideload/src/dev/app_ids.rs
+@@ -260,4 +260,27 @@ impl AppId {
+ 
+         Ok(())
+     }
++
++    /// Turns on HealthKit. Apple allows it for free accounts too, but a profile only grants it once it is on.
++    pub async fn ensure_healthkit_feature(
++        &mut self,
++        dev_session: &mut DeveloperSession,
++        team: &DeveloperTeam,
++        device_type: impl Into<Option<DeveloperDeviceType>> + Send,
++    ) -> Result<(), Report> {
++        let device_type = device_type.into();
++        if !self.features.get_bool("HK421J6T7P").unwrap_or(false) {
++            let body = plist!(dict {
++                "HK421J6T7P": true,
++            });
++            let new_features = dev_session
++                .update_app_id(team, self, body, device_type)
++                .await
++                .context("Failed to turn on HealthKit for the app ID")?
++                .features;
++            self.features = new_features;
++        }
++
++        Ok(())
++    }
+ }
+diff --git a/vendor/isideload/isideload/src/sideload/sideloader.rs b/vendor/isideload/isideload/src/sideload/sideloader.rs
+index 1ad9d0b..9f61fe2 100644
+--- a/vendor/isideload/isideload/src/sideload/sideloader.rs
++++ b/vendor/isideload/isideload/src/sideload/sideloader.rs
+@@ -115,6 +115,17 @@ impl Sideloader {
+         let main_app_id_str = format!("{}.{}", main_bundle_id, team.team_id);
+         app.update_bundle_id(&main_bundle_id, &main_app_id_str)?;
+         let watch_bundle_ids = app.watch_bundle_ids();
++        // Apps must explain why they use Health, so this text shows which bundles need it.
++        let health_bundle_ids: std::collections::HashSet<String> = app
++            .bundle
++            .collect_app_id_bundles()
++            .into_iter()
++            .filter(|bundle| {
++                bundle.app_info.contains_key("NSHealthShareUsageDescription")
++                    || bundle.app_info.contains_key("NSHealthUpdateUsageDescription")
++            })
++            .filter_map(|bundle| bundle.bundle_identifier().map(str::to_string))
++            .collect();
+ 
+         let mut app_ids = app
+             .register_app_ids(
+@@ -158,6 +169,12 @@ impl Sideloader {
+                 None
+             };
+ 
++            if health_bundle_ids.contains(&app_id.identifier) {
++                app_id
++                    .ensure_healthkit_feature(&mut self.dev_session, &team, device_type.clone())
++                    .await?;
++            }
++
+             // Watch App IDs used to be skipped here, so their provisioning profiles
+             // never carried an application-groups entitlement even when the Watch app
+             // needed one. Apply it with the watchOS platform marker, but tolerate a
+@@ -260,6 +277,11 @@ impl Sideloader {
+                     groups.as_str()
+                 }
+             );
++            info!(
++                "Profile {} HealthKit: {}",
++                bundle_id,
++                entitlements.contains_key("com.apple.developer.healthkit")
++            );
+         }
+ 
+         if let Some(callback) = &progress_callback {

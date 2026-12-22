@@ -26,6 +26,7 @@ final class WatchModel: NSObject {
     @ObservationIgnored private var engine: SkiEngine?
     @ObservationIgnored private var lastCheckpoint = Date.distantPast
     @ObservationIgnored private var warned = false
+    @ObservationIgnored private var saidNoHealth = false
 
     override init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -122,7 +123,8 @@ final class WatchModel: NSObject {
 
     // MARK: Workout
 
-    /// The workout keeps the app running with the wrist down and provides the heart rate.
+    /// The workout provides the heart rate and keeps the app running with the wrist down.
+    /// If it can't start or is stopped, location keeps the recording going.
     private func startWorkout() {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         let rate = HKQuantityType(.heartRate)
@@ -132,16 +134,29 @@ final class WatchModel: NSObject {
         settings.activityType = .downhillSkiing
         settings.locationType = .outdoor
         Task {
-            try? await health.requestAuthorization(toShare: share, read: read)
-            guard engine != nil, let session = try? HKWorkoutSession(healthStore: health, configuration: settings) else { return }
-            let builder = session.associatedWorkoutBuilder()
-            builder.dataSource = HKLiveWorkoutDataSource(healthStore: health, workoutConfiguration: settings)
-            builder.delegate = self
-            workout = session
-            self.builder = builder
-            session.startActivity(with: Date())
-            try? await builder.beginCollection(at: Date())
+            do {
+                try await health.requestAuthorization(toShare: share, read: read)
+                guard engine != nil else { return }
+                let session = try HKWorkoutSession(healthStore: health, configuration: settings)
+                let builder = session.associatedWorkoutBuilder()
+                builder.dataSource = HKLiveWorkoutDataSource(healthStore: health, workoutConfiguration: settings)
+                builder.delegate = self
+                session.delegate = self
+                workout = session
+                self.builder = builder
+                session.startActivity(with: Date())
+                try await builder.beginCollection(at: Date())
+            } catch {
+                losesHeartRate()
+            }
         }
+    }
+
+    private func losesHeartRate() {
+        sensors.heartRate = nil
+        guard engine != nil, !saidNoHealth else { return }
+        saidNoHealth = true
+        notice = "Your heart rate isn't being recorded. Your runs and lifts still are."
     }
 
     private func endWorkout() {
@@ -184,6 +199,15 @@ final class WatchModel: NSObject {
         own = Demo.engine(on: Date(), until: screen == "run" ? 726 : 794).live
         warnsLastLift = screen == "warning"
         page = screen == "controls" ? 1 : 0
+    }
+}
+
+extension WatchModel: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(_ session: HKWorkoutSession, didChangeTo to: HKWorkoutSessionState, from: HKWorkoutSessionState, date: Date) {}
+
+    /// Also called when another app starts a workout, because the watch allows only one at a time.
+    nonisolated func workoutSession(_ session: HKWorkoutSession, didFailWithError error: Error) {
+        Task { @MainActor in self.losesHeartRate() }
     }
 }
 
