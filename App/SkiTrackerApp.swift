@@ -47,7 +47,7 @@ struct LockScreenDemo: View {
         VStack(spacing: 20) {
             ForEach([726.0, 794], id: \.self) { minute in
                 let state = SkiActivity.ContentState(Demo.engine(on: Date(), until: minute).live)
-                LockScreenCard(state: state, lastLift: Date())
+                LockScreenCard(state: state, lastLift: LastLift().time(on: Date()))
                     .background(state.background, in: .rect(cornerRadius: 24))
             }
         }

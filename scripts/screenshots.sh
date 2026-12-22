@@ -50,7 +50,8 @@ for screen in $screens; do
   fi
   # Let animations finish, and give maps time to load.
   case $screen in track|map|record) sleep 6 ;; *) sleep 2 ;; esac
-  if ! xcrun simctl spawn "$device" launchctl list | grep -q "$bundle"; then
+  running=$(xcrun simctl spawn "$device" launchctl list)
+  if [[ $running != *"$bundle"* ]]; then
     echo "error: $2-$screen closed by itself"
     failed=1
   fi
