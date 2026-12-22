@@ -7,9 +7,15 @@ on:
   pull_request:
     paths: [Install.command, scripts/test-install.sh, .github/workflows/installer.yml]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac to test on. The Intel one often has a shorter queue.
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-26-intel]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 permissions:
@@ -18,7 +24,7 @@ permissions:
 jobs:
   installer:
     name: Installer
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
