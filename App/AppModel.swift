@@ -250,7 +250,8 @@ final class AppModel {
 
     // MARK: Demo
 
-    /// Fills the app with the made-up resort, for screenshots: `-demo today`, `run`, `lift`, `day`, `track`, `map` or `season`.
+    /// Fills the app with the made-up resort, for screenshots: `-demo today`, `run`, `lift`, `day`, `track`,
+    /// `map`, `season` or `card`. `record` presses Start for real.
     private func showDemo(_ screen: String) {
         let today = Date()
         area = Demo.area
@@ -269,6 +270,10 @@ final class AppModel {
             own = engine.live
             showsLive = true
             startActivity(engine.live)
+        case "record":
+            start()
+        case "card":
+            showsCards = true
         case "map":
             own = Demo.engine(on: today, until: 794).live
             tab = .map
@@ -283,6 +288,7 @@ final class AppModel {
         }
     }
 
+    private(set) var showsCards = false
     /// Lets the screenshot run open a run directly.
     private(set) var opensRun: Int?
 }

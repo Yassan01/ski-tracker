@@ -174,12 +174,13 @@ final class WatchModel: NSObject {
 
     // MARK: Demo
 
-    /// For screenshots: `-demo start`, `run`, `lift`, `warning` or `controls`.
+    /// For screenshots: `-demo start`, `run`, `lift`, `warning` or `controls`. `record` presses Start for real.
     private func showDemo(_ screen: String) {
         area = Demo.area
         lastLift.hour = 15
         lastLift.minute = 45
         guard screen != "start" else { return }
+        if screen == "record" { return start() }
         own = Demo.engine(on: Date(), until: screen == "run" ? 726 : 794).live
         warnsLastLift = screen == "warning"
         page = screen == "controls" ? 1 : 0

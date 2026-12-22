@@ -19,6 +19,8 @@ struct LiveView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: model.live?.phase)
+        // White clock and battery on the piste color.
+        .preferredColorScheme(model.live?.phase == .run ? .dark : .light)
         .confirmationDialog("End the day?", isPresented: $asksToEnd, titleVisibility: .visible) {
             Button("End and save") { model.end() }
             Button("Keep skiing", role: .cancel) {}
@@ -144,7 +146,7 @@ struct LiftView: View {
                         .font(.figure(42))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    Text("Since \(live.started.formatted(date: .omitted, time: .shortened))")
+                    Text("Recording since \(live.started.formatted(date: .omitted, time: .shortened))")
                         .foregroundStyle(Palette.muted)
                 }
             }
@@ -202,8 +204,8 @@ struct LiftView: View {
                 PisteBadge(tag: run.piste)
                 Text(live.lastRunIsFastest ? "Your fastest \(run.piste.title) today" : "Run \(run.number), \(run.piste.title)")
                     .font(.title3.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if live.attempts.count > 1 {
                 ForEach(live.attempts.suffix(3), id: \.number) { attempt in

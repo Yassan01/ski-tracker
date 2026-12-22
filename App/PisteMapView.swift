@@ -115,7 +115,11 @@ struct PisteMapView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(.white, in: .rect(topLeadingRadius: 28, topTrailingRadius: 28))
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
+                    .fill(.white)
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
     }
 

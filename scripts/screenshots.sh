@@ -11,11 +11,11 @@ if [ "$2" = watch ]; then
   want='^Apple Watch Series \d+ \(4[56]mm\)$'
   bundle=$bundle.watchkitapp
   built=$products/Release-watchsimulator/SkiTrackerWatch.app
-  screens="start run lift warning controls"
+  screens="start run lift warning controls record"
 else
   want='^iPhone \d+ Pro$'
   built=$products/Release-iphonesimulator/SkiTracker.app
-  screens="today run lift day track map season"
+  screens="today run lift day track map season card record"
 fi
 
 device=$(xcrun simctl list devices available --json | python3 -c '
@@ -35,6 +35,7 @@ if [ "$2" = phone ]; then
 fi
 xcrun simctl install "$device" "$built"
 xcrun simctl privacy "$device" grant location "$bundle" || true
+xcrun simctl location "$device" set 47.05,11.45 || true
 ready=$(xcrun simctl get_app_container "$device" "$bundle" data)/tmp/ready
 
 failed=0
@@ -48,7 +49,11 @@ for screen in $screens; do
     failed=1
   fi
   # Let animations finish, and give maps time to load.
-  case $screen in track|map) sleep 6 ;; *) sleep 2 ;; esac
+  case $screen in track|map|record) sleep 6 ;; *) sleep 2 ;; esac
+  if ! xcrun simctl spawn "$device" launchctl list | grep -q "$bundle"; then
+    echo "error: $2-$screen closed by itself"
+    failed=1
+  fi
   xcrun simctl io "$device" screenshot "screenshots/$2-$screen.png" 2>/dev/null
   echo "$2-$screen after ${waited}s"
 done

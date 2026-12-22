@@ -7,10 +7,12 @@ struct SkiTrackerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(model)
-                .preferredColorScheme(.light)
-                .tint(Palette.ink)
+            Group {
+                if model.showsCards { LockScreenDemo() } else { RootView() }
+            }
+            .environment(model)
+            .preferredColorScheme(.light)
+            .tint(Palette.ink)
         }
     }
 }
@@ -36,5 +38,22 @@ struct RootView: View {
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK") {}
         }
+    }
+}
+
+/// The Lock Screen card in both states, because a simulator can't be photographed while locked.
+struct LockScreenDemo: View {
+    var body: some View {
+        VStack(spacing: 20) {
+            ForEach([726.0, 794], id: \.self) { minute in
+                let state = SkiActivity.ContentState(Demo.engine(on: Date(), until: minute).live)
+                LockScreenCard(state: state, lastLift: Date())
+                    .background(state.background, in: .rect(cornerRadius: 24))
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(hex: 0x22405C))
+        .onAppear { ScreenshotSignal.send() }
     }
 }

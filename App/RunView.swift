@@ -102,14 +102,15 @@ struct RunView: View {
         var color: Color
     }
 
-    /// The track cut into pieces, darker where you were faster.
+    /// The track cut into pieces, stronger where you were faster.
     private var bands: [Band] {
-        let shades: [Color] = [0xF0A3AA, 0xE0606B, 0xC8202F, 0x7E0F1A].map { Color(hex: $0) }
+        let shades = [0.3, 0.5, 0.75, 1].map { run.piste.color.opacity($0) }
         let top = max(run.topSpeed, 1)
         var out: [Band] = []
         var level = -1
         for p in points {
-            let next = min(3, Int(p.speed / top * 1.15 * 4 - 0.4).clamped(to: 0...3))
+            let share = p.speed / top
+            let next = share < 0.6 ? 0 : share < 0.75 ? 1 : share < 0.9 ? 2 : 3
             if next != level {
                 let joint = out.last?.line.last
                 out.append(Band(id: out.count, line: joint.map { [$0] } ?? [], color: shades[next]))
@@ -163,10 +164,6 @@ struct RunView: View {
             return graph == .speed ? points[i].speed : max(0, Track.slope(points[max(0, i - 40)...i], over: 60))
         }
     }
-}
-
-private extension Int {
-    func clamped(to range: ClosedRange<Int>) -> Int { Swift.min(range.upperBound, Swift.max(range.lowerBound, self)) }
 }
 
 struct Trace: Shape {
