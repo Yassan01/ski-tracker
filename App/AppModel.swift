@@ -20,6 +20,8 @@ final class AppModel {
     private(set) var area: SkiArea?
     private(set) var loadingArea = false
     private(set) var watchReady = false
+    /// Only set when the app was installed from Xcode.
+    private(set) var worksUntil = InstallPermit.expiry()
     /// Set while this phone is recording.
     private(set) var own: LiveState?
     /// Set while the watch is recording.
@@ -277,7 +279,7 @@ final class AppModel {
 
     // MARK: Demo
 
-    /// Fills the app with the made-up resort, for screenshots: `-demo today`, `run`, `lift`, `day`, `track`,
+    /// Fills the app with the made-up resort, for screenshots: `-demo today`, `expiring`, `run`, `lift`, `day`, `track`,
     /// `map`, `season`, `card`, `share` or `photos`. `friends` and `group` need a friends server on port 8787 of the
     /// same computer. `record` presses Start for real.
     private func showDemo(_ screen: String) {
@@ -285,6 +287,7 @@ final class AppModel {
         let today = Date()
         area = Demo.area
         watchReady = true
+        worksUntil = today + (screen == "expiring" ? 1 : 6) * 86_400
         lastLift.hour = 15
         lastLift.minute = 45
         for back in [2, 10, 16] {

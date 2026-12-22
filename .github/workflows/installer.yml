@@ -1,0 +1,25 @@
+name: Installer
+
+on:
+  push:
+    branches: [main]
+    paths: [Install.command, scripts/test-install.sh, .github/workflows/installer.yml]
+  pull_request:
+    paths: [Install.command, scripts/test-install.sh, .github/workflows/installer.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Installer
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./scripts/test-install.sh

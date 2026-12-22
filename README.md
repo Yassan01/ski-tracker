@@ -21,7 +21,7 @@ An open source ski app for iPhone and Apple Watch. Tap Start once in the morning
 
 ## Installing it
 
-The app isn't in the App Store. With a Mac and a free Apple ID you can put it on your own iPhone and Watch: [here is how](install/README.md). It then has to be renewed every 7 days.
+The app isn't in the App Store. With a Mac and a free Apple ID you can put it on your own iPhone and Watch: [here is how](install/README.md). Apple lets it run for 7 days at a time, and the Mac renews it by itself.
 
 ## Privacy
 

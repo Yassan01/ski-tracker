@@ -46,9 +46,16 @@ struct WatchStart: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.area?.name ?? "Ski Tracker").font(.figure(26)).lineLimit(1).minimumScaleFactor(0.5)
-                Text("Last lift up \(model.lastLift.time(on: Date()).formatted(date: .omitted, time: .shortened))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if let end = model.worksUntil, end < Date() + 2 * 86_400 {
+                        Text("Renew: works until \(end.formatted(.dateTime.weekday().hour().minute()))").foregroundStyle(Palette.marker)
+                    } else {
+                        Text("Last lift up \(model.lastLift.time(on: Date()).formatted(date: .omitted, time: .shortened))").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.footnote)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             }
             .padding(.horizontal, 10)
             Button { model.start() } label: {

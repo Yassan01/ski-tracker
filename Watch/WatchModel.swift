@@ -13,6 +13,8 @@ final class WatchModel: NSObject {
     private(set) var lastLift = LastLift()
     var warnsLastLift = false
     var notice: String?
+    /// Only set when the app was installed from Xcode.
+    private(set) var worksUntil = InstallPermit.expiry()
     var page = 0
 
     var live: LiveState? { own ?? remote }
@@ -189,12 +191,13 @@ final class WatchModel: NSObject {
 
     // MARK: Demo
 
-    /// For screenshots: `-demo start`, `run`, `lift`, `warning` or `controls`. `record` presses Start for real.
+    /// For screenshots: `-demo start`, `expiring`, `run`, `lift`, `warning` or `controls`. `record` presses Start for real.
     private func showDemo(_ screen: String) {
         area = Demo.area
         lastLift.hour = 15
         lastLift.minute = 45
-        guard screen != "start" else { return }
+        if screen == "expiring" { worksUntil = Date() + 86_400 }
+        guard screen != "start", screen != "expiring" else { return }
         if screen == "record" { return start() }
         own = Demo.engine(on: Date(), until: screen == "run" ? 726 : 794).live
         warnsLastLift = screen == "warning"

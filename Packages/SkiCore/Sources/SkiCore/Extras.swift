@@ -61,6 +61,24 @@ public struct Units: Hashable, Sendable {
     public func lengthText(_ v: Double) -> String { "\(length(v).formatted(.number.precision(.fractionLength(1)))) \(lengthUnit)" }
 }
 
+/// Apps that were installed with a free Apple ID stop opening after 7 days.
+public enum InstallPermit {
+    /// When this app stops opening. Nil in the simulator and for apps from TestFlight or the App Store.
+    public static func expiry(of app: Bundle = .main) -> Date? {
+        guard let url = app.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return expiry(in: data)
+    }
+
+    /// The file is a property list inside a signature.
+    static func expiry(in file: Data) -> Date? {
+        guard let start = file.range(of: Data("<?xml".utf8)),
+              let end = file.range(of: Data("</plist>".utf8), in: start.lowerBound..<file.endIndex) else { return nil }
+        let list = try? PropertyListSerialization.propertyList(from: Data(file[start.lowerBound..<end.upperBound]), format: nil)
+        return (list as? [String: Any])?["ExpirationDate"] as? Date
+    }
+}
+
 /// Writes a day as a GPX file, which nearly every map and sport app can open.
 public enum GPX {
     public static func file(name: String, points: [TrackPoint]) -> String {

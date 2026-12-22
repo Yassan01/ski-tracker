@@ -307,6 +307,18 @@ final class SkiCoreTests: XCTestCase {
         XCTAssertEqual(text.components(separatedBy: "<trkpt").count, 4)
     }
 
+    func testInstallPermit() {
+        let list = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict><key>CreationDate</key><date>2026-12-22T18:00:00Z</date>
+        <key>ExpirationDate</key><date>2026-12-29T18:00:00Z</date></dict></plist>
+        """
+        let file = Data([0x30, 0x82, 0xFF, 0x00]) + Data(list.utf8) + Data([0xA0, 0x82, 0x3C])
+        XCTAssertEqual(InstallPermit.expiry(in: file), ISO8601DateFormatter().date(from: "2026-12-29T18:00:00Z"))
+        XCTAssertNil(InstallPermit.expiry(in: Data([0x30, 0x82])))
+        XCTAssertNil(InstallPermit.expiry(of: Bundle(for: Self.self)))
+    }
+
     func testUnits() {
         XCTAssertEqual(Units(metric: true).speed(20), 72)
         XCTAssertEqual(Units(metric: false).speed(20), 45)

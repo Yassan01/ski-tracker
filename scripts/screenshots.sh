@@ -11,11 +11,11 @@ if [ "$2" = watch ]; then
   want='^Apple Watch Series \d+ \(4[56]mm\)$'
   bundle=$bundle.watchkitapp
   built=$products/Release-watchsimulator/SkiTrackerWatch.app
-  screens="start run lift warning controls record"
+  screens="start expiring run lift warning controls record"
 else
   want='^iPhone \d+ Pro$'
   built=$products/Release-iphonesimulator/SkiTracker.app
-  screens="today run lift day track map season card share friends group record photos photocard viewer"
+  screens="today expiring run lift day track map season card share friends group record photos photocard viewer"
 fi
 
 device=$(xcrun simctl list devices available --json | python3 -c '
