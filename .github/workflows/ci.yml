@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Mac to build on. The Intel one often has a shorter queue.
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-26-intel]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 permissions:
@@ -24,7 +30,7 @@ jobs:
 
   apps:
     name: ${{ matrix.name }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -45,7 +51,7 @@ jobs:
           set -o pipefail
           xcodebuild -project SkiTracker.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination 'generic/platform=${{ matrix.platform }} Simulator' -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build > build.log 2>&1 \
+            CODE_SIGN_IDENTITY=- ARCHS="$(uname -m)" build > build.log 2>&1 \
             || { grep -E "error:" build.log | sort -u; tail -30 build.log; exit 1; }
           grep -E "warning:" build.log | sort -u | head -30 || true
       - name: Screenshots
