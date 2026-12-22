@@ -185,6 +185,14 @@ final class SkiCoreTests: XCTestCase {
         XCTAssertNil(area.piste(at: Coordinate(47.045, 11.455)))
     }
 
+    func testHalfFinishedMapAnswersAreRejected() {
+        let bounds = Overpass.bounds(around: home)
+        let cutShort = #"{"elements":[],"remark":"runtime error: Query timed out in \"query\" at line 3 after 61 seconds."}"#
+        XCTAssertThrowsError(try Overpass.parse(Data(cutShort.utf8), bounds: bounds, near: home)) { XCTAssertTrue($0 is Overpass.Incomplete) }
+        XCTAssertThrowsError(try Overpass.parse(Data("<html>Error</html>".utf8), bounds: bounds, near: home))
+        XCTAssertNoThrow(try Overpass.parse(Data(#"{"elements":[]}"#.utf8), bounds: bounds, near: home))
+    }
+
     func testMapRequestHidesTheExactPosition() {
         let a = Overpass.bounds(around: Coordinate(47.0512, 11.4533))
         let b = Overpass.bounds(around: Coordinate(47.0899, 11.4711))

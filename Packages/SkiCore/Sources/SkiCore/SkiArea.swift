@@ -125,10 +125,17 @@ public enum Overpass {
             var bounds: Box?
         }
         var elements: [Element]
+        /// Set when the server gave up halfway, although it reports success.
+        var remark: String?
+    }
+
+    public struct Incomplete: Error {
+        public var reason: String
     }
 
     public static func parse(_ data: Data, bounds: Bounds, near: Coordinate, now: Date = Date()) throws -> SkiArea {
         let answer = try JSONDecoder().decode(Answer.self, from: data)
+        if let remark = answer.remark, remark.contains("error") { throw Incomplete(reason: remark) }
         var pistes: [Piste] = []
         var lifts: [Lift] = []
         var names: [(name: String, distance: Double)] = []

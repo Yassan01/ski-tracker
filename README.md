@@ -20,7 +20,7 @@ An open source ski app for iPhone and Apple Watch. Tap Start once in the morning
 
 There is no account, no server and no tracking. Your days are files on your own device, and the watch also saves a workout to Apple Health.
 
-The app makes one kind of network request itself: it asks the public [Overpass](https://overpass-api.de) server for pistes in a rounded area of roughly 10 to 15 km around you. Map backgrounds come from Apple Maps.
+The app makes one kind of network request itself: it asks a public Overpass server ([overpass-api.de](https://overpass-api.de), or [overpass.private.coffee](https://overpass.private.coffee) when that one is full) for pistes in a rounded area of roughly 10 to 15 km around you. Map backgrounds come from Apple Maps.
 
 ## Building it
 
