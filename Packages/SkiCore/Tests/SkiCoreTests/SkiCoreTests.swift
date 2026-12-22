@@ -140,6 +140,18 @@ final class SkiCoreTests: XCTestCase {
         XCTAssertTrue(live.lastRunIsFastest)
     }
 
+    func testReplayEndsWhereLiveRecordingDoes() {
+        for minute in [570.0, 726, 794, 1440] {
+            let track = Demo.points(on: morning, until: minute)
+            let live = SkiEngine(started: track[0].time, area: Demo.area)
+            track.forEach(live.add)
+            let replayed = SkiEngine(started: track[0].time, area: Demo.area)
+            replayed.replay(track)
+            XCTAssertEqual(live.live, replayed.live)
+            XCTAssertEqual(live.runs, replayed.runs)
+        }
+    }
+
     func testDayAndTrackSurviveSaving() throws {
         let (day, track) = Demo.day(on: morning)
         let encoder = JSONEncoder(), decoder = JSONDecoder()

@@ -68,14 +68,27 @@ public final class SkiEngine {
     }
 
     public func add(_ point: TrackPoint) {
-        guard point.accuracy >= 0, point.accuracy <= 50 else { return }
-        if let last = points.last, point.time <= last.time { return }
+        if keep(point) { refresh() }
+    }
+
+    /// Adds a saved track at once. Live numbers are only worked out for its last two minutes, which keeps it fast.
+    public func replay(_ track: [TrackPoint]) {
+        guard let end = track.last?.time else { return }
+        for point in track where keep(point) {
+            if end.timeIntervalSince(point.time) < 120 { refresh() }
+        }
+    }
+
+    /// Returns false for a point that is too inaccurate or out of order.
+    private func keep(_ point: TrackPoint) -> Bool {
+        guard point.accuracy >= 0, point.accuracy <= 50 else { return false }
+        if let last = points.last, point.time <= last.time { return false }
         points.append(point)
         // Standing at a junction says nothing about which piste is being skied.
         pisteAt.append(point.speed > 1 ? area?.piste(at: point.coordinate)?.tag : nil)
         detector.advance(points)
         if detector.segments != known { rebuild() }
-        refresh()
+        return true
     }
 
     /// Closes the day. Returns nil when no run was found.
@@ -132,9 +145,7 @@ public final class SkiEngine {
 
         switch detector.phase {
         case .waiting:
-            live.drop = 0
-            live.length = 0
-            live.slope = 0
+            clearRun()
             live.minutesToTop = nil
             live.lift = nil
         case .run:
@@ -149,9 +160,17 @@ public final class SkiEngine {
             live.minutesToTop = nil
             live.lift = nil
         case .lift:
-            live.slope = 0
+            clearRun()
             followLift(point)
         }
+    }
+
+    private func clearRun() {
+        live.drop = 0
+        live.length = 0
+        live.top = 0
+        live.slope = 0
+        live.piste = nil
     }
 
     private func followLift(_ point: TrackPoint) {

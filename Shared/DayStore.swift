@@ -65,6 +65,14 @@ struct DayStore {
     }
 }
 
+/// Tells the screenshot script that the first screen is up. Does nothing in normal use.
+enum ScreenshotSignal {
+    static func send() {
+        guard ProcessInfo.processInfo.arguments.contains("-demo") else { return }
+        try? Data().write(to: .temporaryDirectory.appending(path: "ready"))
+    }
+}
+
 /// A finished day on its way from the watch to the phone.
 struct DayPackage: Codable {
     var day: SkiDay

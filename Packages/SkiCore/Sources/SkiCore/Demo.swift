@@ -137,7 +137,7 @@ public enum Demo {
     public static func engine(on day: Date, until: Double = 1440) -> SkiEngine {
         let track = points(on: day, until: until)
         let engine = SkiEngine(started: track.first?.time ?? day, area: area)
-        track.forEach(engine.add)
+        engine.replay(track)
         return engine
     }
 

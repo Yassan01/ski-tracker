@@ -44,18 +44,20 @@ jobs:
         run: |
           sw_vers -productVersion
           xcodebuild -version
+          # Starts up while the app compiles.
+          ./scripts/screenshots.sh boot ${{ matrix.device }}
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen
       - name: Build
         run: |
           set -o pipefail
           xcodebuild -project SkiTracker.xcodeproj -scheme ${{ matrix.scheme }} \
-            -destination 'generic/platform=${{ matrix.platform }} Simulator' -derivedDataPath build \
+            -destination 'generic/platform=${{ matrix.platform }} Simulator' -derivedDataPath build -configuration Release \
             -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGN_IDENTITY=- ARCHS="$(uname -m)" build > build.log 2>&1 \
             || { grep -E "error:" build.log | sort -u; tail -30 build.log; exit 1; }
           grep -E "warning:" build.log | sort -u | head -30 || true
       - name: Screenshots
-        run: ./scripts/screenshots.sh ${{ matrix.device }}
+        run: ./scripts/screenshots.sh shoot ${{ matrix.device }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

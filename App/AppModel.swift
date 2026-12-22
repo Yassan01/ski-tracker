@@ -142,7 +142,7 @@ final class AppModel {
         guard let points = store.unfinished() else { return }
         if let first = points.first {
             let engine = SkiEngine(started: first.time, area: area)
-            points.forEach(engine.add)
+            engine.replay(points)
             if let day = engine.finish() {
                 keep(day, track: engine.points)
                 notice = "Recording stopped unexpectedly. Everything up to that point is saved."

@@ -29,6 +29,7 @@ struct WatchRoot: View {
                 WatchStart()
             }
         }
+        .onAppear { ScreenshotSignal.send() }
         .fullScreenCover(isPresented: $model.warnsLastLift) {
             WatchWarning(lastLift: model.lastLift, lift: model.live?.lift)
         }

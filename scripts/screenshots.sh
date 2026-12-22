@@ -1,43 +1,64 @@
 #!/bin/bash
 # Opens a built app in the simulator with a simulated ski day and photographs each screen.
-# Usage: screenshots.sh phone|watch
+# Usage: screenshots.sh boot|shoot phone|watch
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p screenshots
 products=build/Build/Products
-app=io.github.yassan01.skitracker
+bundle=io.github.yassan01.skitracker
 
-device() {
-  xcrun simctl list devices available --json | python3 -c '
-import json, re, sys
-want = re.compile(sys.argv[1])
-runtimes = json.load(sys.stdin)["devices"]
-found = [(k, d) for k in sorted(runtimes, reverse=True) for d in runtimes[k] if want.search(d["name"])]
-print(found[0][1]["udid"] if found else "")
-print(found[0] if found else "none", file=sys.stderr)' "$1"
-}
-
-shoot() { # device, bundle, prefix, screens...
-  local id=$1 bundle=$2 prefix=$3
-  shift 3
-  for screen in "$@"; do
-    xcrun simctl launch --terminate-running-process "$id" "$bundle" -demo "$screen" -AppleLocale en_AT -AppleLanguages "(en)" >/dev/null
-    case $screen in track|map) sleep 8 ;; *) sleep 4 ;; esac
-    xcrun simctl io "$id" screenshot "screenshots/$prefix-$screen.png" 2>/dev/null
-    echo "$prefix-$screen"
-  done
-}
-
-if [ "${1:-phone}" = watch ]; then
-  watch=$(device '^Apple Watch Series \d+ \(4[56]mm\)$')
-  xcrun simctl bootstatus "$watch" -b >/dev/null
-  xcrun simctl install "$watch" "$products/Debug-watchsimulator/SkiTrackerWatch.app"
-  shoot "$watch" "$app.watchkitapp" watch start run lift warning controls
+if [ "$2" = watch ]; then
+  want='^Apple Watch Series \d+ \(4[56]mm\)$'
+  bundle=$bundle.watchkitapp
+  built=$products/Release-watchsimulator/SkiTrackerWatch.app
+  screens="start run lift warning controls"
 else
-  phone=$(device '^iPhone \d+ Pro$')
-  xcrun simctl bootstatus "$phone" -b >/dev/null
-  xcrun simctl status_bar "$phone" override --time 12:06 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
-  xcrun simctl install "$phone" "$products/Debug-iphonesimulator/SkiTracker.app"
-  xcrun simctl privacy "$phone" grant location "$app" || true
-  shoot "$phone" "$app" phone today run lift day track map season
+  want='^iPhone \d+ Pro$'
+  built=$products/Release-iphonesimulator/SkiTracker.app
+  screens="today run lift day track map season"
 fi
+
+device=$(xcrun simctl list devices available --json | python3 -c '
+import json, re, sys
+runtimes = json.load(sys.stdin)["devices"]
+found = [d for k in sorted(runtimes, reverse=True) for d in runtimes[k] if re.search(sys.argv[1], d["name"])]
+print(found[0]["udid"])' "$want")
+
+if [ "$1" = boot ]; then
+  xcrun simctl boot "$device" || true
+  exit 0
+fi
+
+xcrun simctl bootstatus "$device" -b >/dev/null
+if [ "$2" = phone ]; then
+  xcrun simctl status_bar "$device" override --time 12:06 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
+fi
+xcrun simctl install "$device" "$built"
+xcrun simctl privacy "$device" grant location "$bundle" || true
+ready=$(xcrun simctl get_app_container "$device" "$bundle" data)/tmp/ready
+
+failed=0
+for screen in $screens; do
+  rm -f "$ready"
+  xcrun simctl launch --terminate-running-process "$device" "$bundle" -demo "$screen" -AppleLocale en_AT -AppleLanguages "(en)" >/dev/null
+  waited=0
+  until [ -e "$ready" ] || [ $waited -ge 45 ]; do sleep 1; waited=$((waited + 1)); done
+  if [ ! -e "$ready" ]; then
+    echo "error: $2-$screen never appeared"
+    failed=1
+  fi
+  # Let animations finish, and give maps time to load.
+  case $screen in track|map) sleep 6 ;; *) sleep 2 ;; esac
+  xcrun simctl io "$device" screenshot "screenshots/$2-$screen.png" 2>/dev/null
+  echo "$2-$screen after ${waited}s"
+done
+if [ $failed = 1 ]; then
+  find ~/Library/Logs/DiagnosticReports -name 'SkiTracker*' 2>/dev/null | head -1 | while read -r report; do
+    python3 -c '
+import json, sys
+body = json.loads(open(sys.argv[1]).read().split("\n", 1)[1])
+print("error: crashed:", body.get("exception"), body.get("asi"))
+for f in body["threads"][body.get("faultingThread", 0)]["frames"][:15]: print("  ", f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))' "$report" || true
+  done
+fi
+exit $failed

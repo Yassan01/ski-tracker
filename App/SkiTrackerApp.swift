@@ -31,6 +31,7 @@ struct RootView: View {
                 .tabItem { Label("Season", systemImage: "chart.bar.fill") }
                 .tag(AppModel.Tab.season)
         }
+        .onAppear { ScreenshotSignal.send() }
         .fullScreenCover(isPresented: $model.showsLive) { LiveView() }
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK") {}

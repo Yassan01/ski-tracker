@@ -115,7 +115,7 @@ final class WatchModel: NSObject {
     private func recover() {
         guard let points = store.unfinished(), let first = points.first else { return }
         let engine = SkiEngine(started: first.time, area: area)
-        points.forEach(engine.add)
+        engine.replay(points)
         if let day = engine.finish() { keep(day, engine.points) }
         store.clearCheckpoint()
     }
