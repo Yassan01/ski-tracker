@@ -1,51 +1,49 @@
-# Installing Ski Tracker for free
+# Installing Ski Tracker with a Mac
 
-You can put the app on your own iPhone and Apple Watch from a Windows PC, with a free Apple ID. Apple lets such an app run for **7 days**, so you install it again once a week. That takes a few minutes and keeps your ski days.
+You need a Mac, a USB cable and your normal Apple ID. It's free, and the only programs involved are Apple's Xcode and a small tool that creates the project file.
 
-With a paid Apple developer account ($99 a year) you don't need any of this.
+Apple lets an app installed this way run for **7 days**, so you renew it once a week. With a paid Apple developer account ($99 a year) it lasts a year.
 
-## Before you start
+## What the Mac needs
 
-- **Use a separate Apple ID.** In 2026 Apple has stopped some free Apple IDs from signing apps, without explaining why. A second Apple ID, made only for this, keeps your main one out of it. Your iPhone stays signed in to your normal one.
-- **Keep using the same Apple ID.** Installed with another one, the app counts as a different app and starts empty.
-- You need a USB cable, an iPhone that is paired with exactly one Watch, and the [Apple Devices app](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes on the PC.
-- A free Apple ID allows 3 such apps on an iPhone.
-
-## The two files
-
-Run **Install files** under [Actions](../../../actions/workflows/install.yml), or open its latest run, and download both artifacts at the bottom of the page:
-
-| File | What it is |
-| --- | --- |
-| `SkiTracker` | The app for iPhone and Watch, not signed by anyone yet |
-| `WatchBridge` | The Windows program that signs and installs it |
-
-[WatchBridge](https://github.com/AdminZachary/WatchBridge) is an independent open source program. The official download installs Ski Tracker too, but doesn't turn on Apple Health, so the watch would record without your heart rate. This build is version 0.1.9 with [one small change](watchbridge-health.patch) that fixes that. It isn't signed, so Windows warns you the first time.
-
-You type your Apple ID and password into WatchBridge. It sends them to Apple and can keep them in Windows' own credential store. It also contacts an *anisette server*, which makes the PC look like a Mac to Apple. That server doesn't get your password.
+- **macOS 26.6 or newer** for the current Xcode. Older versions of Xcode run on older Macs, see [Apple's list](https://developer.apple.com/xcode/system-requirements). An iPhone on the newest iOS usually needs the newest Xcode.
+- [Xcode](https://apps.apple.com/app/xcode/id497799835) from the App Store. It's a large download. Open it once and let it install the parts for **iOS** and **watchOS**.
 
 ## The first time
 
-1. Sign in once at [developer.apple.com](https://developer.apple.com/account) with the separate Apple ID and accept the agreement.
-2. Connect the iPhone by USB, unlock it and tap **Trust**. Keep the Watch on your wrist, unlocked and close by.
-3. Open WatchBridge and select the iPhone.
-4. Under **Prepare developer mode**, click **Pair Watch** and confirm on the Watch. Click **Show developer mode switch**, then turn it on in the Watch under Settings → Privacy & Security → Developer Mode. The Watch restarts and asks once more.
-5. Sign in with the separate Apple ID on the left.
-6. Under **Install the Watch app**, click **Choose IPA**, pick `SkiTracker.ipa` and click **Sign and install**.
-7. On the iPhone, open Settings → General → VPN & Device Management, tap the Apple ID and trust it. Then turn on Settings → Privacy & Security → Developer Mode.
-8. Open the app on both. Press Start on the Watch and allow location and Health.
+1. Open Terminal on the Mac and enter these lines one by one:
+
+   ```sh
+   git clone https://github.com/Yassan01/ski-tracker.git
+   cd ski-tracker
+   ./scripts/generate.sh
+   open SkiTracker.xcodeproj
+   ```
+
+2. In Xcode's settings, open **Accounts** and sign in with your Apple ID.
+3. Click the blue **SkiTracker** at the top of the left column, then **Signing & Capabilities**. Choose your name with "(Personal Team)" as the **Team** for all three targets: SkiTracker, SkiTrackerWidgets and SkiTrackerWatch.
+4. Connect the iPhone by USB, unlock it and tap **Trust**. Keep the Watch on your wrist, unlocked and close by.
+5. Turn on Developer Mode on both, under Settings → Privacy & Security → Developer Mode. They restart and ask once more. If the Watch doesn't show the switch yet, wait until it appears in Xcode's device list.
+6. At the top of Xcode, choose **SkiTracker** and your iPhone, then press ▶.
+7. If the iPhone says the developer isn't trusted, open Settings → General → VPN & Device Management, tap your Apple ID and trust it. Press ▶ again.
+8. Choose **SkiTrackerWatch** and your Watch, then press ▶. The first time can take a while.
+9. Press Start on the Watch and allow location and Health.
+
+After that you can unplug the cable. The apps run without the Mac.
 
 ## Every week
 
-Connect the iPhone, open WatchBridge, choose the same `SkiTracker.ipa` and click **Sign and install**. WatchBridge can't do this by itself for apps that have a Watch part.
+Connect the iPhone, open the project and press ▶ twice: once for SkiTracker on the iPhone, once for SkiTrackerWatch on the Watch.
 
-Do it the evening before a ski trip, so that you have the full 7 days. If you're too late, the app doesn't open until you install it again, but your days are still there. Don't delete it, because that deletes them.
+Do it the evening before a ski trip, so that you have the full 7 days. If you're too late, the app doesn't open until you renew it, but your days are still there. Don't delete the app, because that deletes them, and always use the same Apple ID.
+
+To get a newer version, enter `git pull` and `./scripts/generate.sh` in the `ski-tracker` folder first.
 
 ## If something goes wrong
 
 | What you see | What to do |
 | --- | --- |
-| Signing in fails | In Settings, choose **SideStore (.io)** as the anisette server, click **Reset Anisette State** and try again. Wait between attempts, because Apple locks an account after too many. |
-| The Watch can't be reached | Unlock both, keep the Watch screen on, and try again. Turn on Wi-Fi on the iPhone. |
-| "Your heart rate isn't being recorded" on the Watch | Open the Health app on the iPhone, tap your picture, then Apps, and allow Ski Tracker. If it isn't listed, the app was installed without the change above. |
-| "The provisioning profile is banned" | Apple has stopped this Apple ID from signing apps. Nobody else can undo that. |
+| The Watch is missing in Xcode, or stays on "preparing" | Unlock the Watch and the iPhone, put the Mac and both devices on the same Wi-Fi, and wait a few minutes. Restarting the Watch often helps. |
+| "Failed to register bundle identifier" | Someone else already uses this name with their Apple ID. Replace `io.github.yassan01` in `project.yml` with something of your own and run `./scripts/generate.sh` again. |
+| "Your heart rate isn't being recorded" on the Watch | Open the Health app on the iPhone, tap your picture, then Apps, and allow Ski Tracker. |
+| "Maximum number of apps" | A free Apple ID allows 3 such apps on an iPhone. Delete one of the others. |

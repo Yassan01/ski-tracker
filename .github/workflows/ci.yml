@@ -72,6 +72,23 @@ jobs:
           grep -E "warning:" build.log | sort -u | head -30 || true
       - name: Screenshots
         run: ./scripts/screenshots.sh shoot ${{ matrix.device }}
+      # Older watches use a processor that the simulator doesn't have.
+      - name: Compile for real devices
+        if: matrix.device == 'watch'
+        run: |
+          xcodebuild -project SkiTracker.xcodeproj -scheme SkiTracker -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device -configuration Release CODE_SIGNING_ALLOWED=NO build > device.log 2>&1 \
+            || { grep -E "error:" device.log | sort -u; tail -30 device.log; exit 1; }
+          app=build/device/Build/Products/Release-iphoneos/SkiTracker.app
+          lipo -info "$app/SkiTracker" "$app/PlugIns/SkiTrackerWidgets.appex/SkiTrackerWidgets" "$app/Watch/SkiTrackerWatch.app/SkiTrackerWatch"
+          lipo "$app/Watch/SkiTrackerWatch.app/SkiTrackerWatch" -verify_arch arm64_32
+      - name: Creating the project again keeps the chosen team
+        if: matrix.device == 'watch'
+        run: |
+          project=SkiTracker.xcodeproj/project.pbxproj
+          sed -i '' 's/DEVELOPMENT_TEAM = "";/DEVELOPMENT_TEAM = ABCDE12345;/' $project
+          ./scripts/generate.sh
+          grep -m1 'DEVELOPMENT_TEAM = ABCDE12345;' $project
       - uses: actions/upload-artifact@v6
         if: always()
         with:

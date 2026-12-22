@@ -21,7 +21,7 @@ An open source ski app for iPhone and Apple Watch. Tap Start once in the morning
 
 ## Installing it
 
-The app isn't in the App Store. You can put it on your own iPhone and Watch from a Windows PC with a free Apple ID: [here is how](install/README.md). It then has to be renewed every 7 days.
+The app isn't in the App Store. With a Mac and a free Apple ID you can put it on your own iPhone and Watch: [here is how](install/README.md). It then has to be renewed every 7 days.
 
 ## Privacy
 
@@ -44,11 +44,10 @@ Put it behind HTTPS, because the app refuses anything else. Then open Friends on
 
 ## Building it
 
-You need a Mac with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need a Mac with Xcode. The script downloads [XcodeGen](https://github.com/yonaskolb/XcodeGen) and uses it to create the project.
 
 ```sh
-brew install xcodegen
-xcodegen
+./scripts/generate.sh
 open SkiTracker.xcodeproj
 ```
 
@@ -69,7 +68,7 @@ swift test --package-path Packages/SkiCore
 | `Widgets` | Lock Screen and Dynamic Island |
 | `Shared` | Sensors, storage, design and the phone and watch connection |
 | `server` | Friends server |
-| `install` | How to install the app with a free Apple ID |
+| `install` | How to install the app on your own devices |
 
 ## License
 
