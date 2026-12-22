@@ -15,6 +15,8 @@ public struct LiveState: Codable, Hashable, Sendable {
     public var started: Date
     public var updated: Date
     public var resort: String?
+    public var place: Coordinate?
+    public var altitude: Double?
 
     // The current run or lift.
     public var speed = 0.0
@@ -139,6 +141,8 @@ public final class SkiEngine {
         let changed = live.phase != detector.phase
         live.phase = detector.phase
         live.updated = point.time
+        live.place = point.coordinate
+        live.altitude = point.altitude
         live.speed = max(0, point.speed)
         live.heartRate = point.heartRate ?? live.heartRate
         if changed { liftAlong = [] }

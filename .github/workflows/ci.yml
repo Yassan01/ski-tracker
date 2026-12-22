@@ -28,6 +28,21 @@ jobs:
       - run: swift --version
       - run: swift test --package-path Packages/SkiCore
 
+  server:
+    name: Friends server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ski-friends server
+      - run: docker run --rm --user root -v "$PWD/server:/test" -w /test ski-friends node --test
+      - name: Start it the way it is deployed
+        run: |
+          docker run -d --name friends --read-only --memory 128m -p 8080:8080 ski-friends
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS localhost:8080/health && break; sleep 1; done
+          curl -fsS localhost:8080/health | grep ski-friends
+          docker stop -t 5 friends
+          docker logs friends
+
   apps:
     name: ${{ matrix.name }}
     runs-on: ${{ inputs.mac || 'macos-latest' }}

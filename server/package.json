@@ -1,0 +1,13 @@
+{
+  "name": "ski-friends",
+  "version": "1.0.0",
+  "description": "Passes locked positions between friends using Ski Tracker",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

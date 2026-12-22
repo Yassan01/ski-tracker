@@ -71,6 +71,12 @@ enum ScreenshotSignal {
         guard ProcessInfo.processInfo.arguments.contains("-demo") else { return }
         try? Data().write(to: .temporaryDirectory.appending(path: "ready"))
     }
+
+    /// Reports what a screen found, so the script can check it and not only photograph it.
+    static func note(_ text: String) {
+        guard ProcessInfo.processInfo.arguments.contains("-demo") else { return }
+        try? Data(text.utf8).write(to: .temporaryDirectory.appending(path: "note"))
+    }
 }
 
 /// A finished day on its way from the watch to the phone.

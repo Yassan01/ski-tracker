@@ -44,6 +44,12 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: Records your runs, speed and distance, and finds the pistes around you.
         NSMotionUsageDescription: Uses the barometer to measure height exactly.
+        NSPhotoLibraryUsageDescription: Shows photos from a ski day where you took them. They stay on your iPhone unless you share them.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: Friend invite
+            CFBundleURLSchemes: [skitracker]
   SkiTrackerWidgets:
     type: app-extension
     platform: iOS

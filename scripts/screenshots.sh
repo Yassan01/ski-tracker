@@ -15,7 +15,7 @@ if [ "$2" = watch ]; then
 else
   want='^iPhone \d+ Pro$'
   built=$products/Release-iphonesimulator/SkiTracker.app
-  screens="today run lift day track map season card record"
+  screens="today run lift day track map season card share photos friends group record"
 fi
 
 device=$(xcrun simctl list devices available --json | python3 -c '
@@ -35,12 +35,26 @@ if [ "$2" = phone ]; then
 fi
 xcrun simctl install "$device" "$built"
 xcrun simctl privacy "$device" grant location "$bundle" || true
+if [ "$2" = phone ]; then
+  xcrun simctl privacy "$device" grant photos "$bundle" || true
+  # The simulator shares the Mac's network, so the app talks to a real friends server.
+  PORT=8787 node server/server.js &
+  server=$!
+  trap 'kill $server' EXIT
+fi
 xcrun simctl location "$device" set 47.05,11.45 || true
 ready=$(xcrun simctl get_app_container "$device" "$bundle" data)/tmp/ready
+note=${ready%ready}note
 
 failed=0
 for screen in $screens; do
-  rm -f "$ready"
+  rm -f "$ready" "$note"
+  case $screen in
+    share) expected="card 1080x1350" ;;
+    photos) expected="4 photos" ;;
+    friends|group) expected="3 friends, no problem" ;;
+    *) expected= ;;
+  esac
   xcrun simctl launch --terminate-running-process "$device" "$bundle" -demo "$screen" -AppleLocale en_AT -AppleLanguages "(en)" >/dev/null
   waited=0
   until [ -e "$ready" ] || [ $waited -ge 45 ]; do sleep 1; waited=$((waited + 1)); done
@@ -48,8 +62,17 @@ for screen in $screens; do
     echo "error: $2-$screen never appeared"
     failed=1
   fi
+  if [ -n "$expected" ]; then
+    until [ -e "$note" ] || [ $waited -ge 45 ]; do sleep 1; waited=$((waited + 1)); done
+    found=$(cat "$note" 2>/dev/null || true)
+    echo "$2-$screen found: $found"
+    if [ "$found" != "$expected" ]; then
+      echo "error: $2-$screen should have found: $expected"
+      failed=1
+    fi
+  fi
   # Let animations finish, and give maps time to load.
-  case $screen in track|map|record) sleep 6 ;; *) sleep 2 ;; esac
+  case $screen in track|map|record|photos|friends|group) sleep 6 ;; *) sleep 2 ;; esac
   running=$(xcrun simctl spawn "$device" launchctl list)
   if [[ $running != *"$bundle"* ]]; then
     echo "error: $2-$screen closed by itself"

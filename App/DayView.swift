@@ -41,6 +41,11 @@ struct DayView: View {
     @State private var selected: Int?
     @State private var opened: Run?
     @State private var gpx: URL?
+    @State private var track: [TrackPoint] = []
+    @State private var lines: [RunLine] = []
+    @State private var photos = DayPhotos()
+    @State private var shares = false
+    @State private var showsMap = false
     @State private var asksToDelete = false
     private let units = Units.current
 
@@ -76,6 +81,7 @@ struct DayView: View {
                     .font(.footnote)
                     .foregroundStyle(Palette.muted)
                 }
+                if !lines.isEmpty { map }
                 VStack(spacing: 0) {
                     ForEach(day.runs) { run in
                         NavigationLink(value: RunLink(day: day, run: run)) { row(run) }
@@ -95,6 +101,9 @@ struct DayView: View {
         .navigationDestination(item: $opened) { RunView(day: day, run: $0) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Button("Share your day", systemImage: "square.and.arrow.up") { shares = true }.disabled(lines.isEmpty)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     if let gpx { ShareLink("Export GPX", item: gpx) }
                     Button("Delete day", systemImage: "trash", role: .destructive) { asksToDelete = true }
@@ -111,10 +120,54 @@ struct DayView: View {
         } message: {
             Text("The recording is removed from this iPhone and can't be brought back.")
         }
+        .sheet(isPresented: $shares) { ShareDaySheet(day: day, lines: lines, photos: photos.spots) }
+        .fullScreenCover(isPresented: $showsMap) { DayMapScreen(day: day, lines: lines, photos: photos.spots) }
         .task {
-            gpx = await exportFile()
             if let number = model.opensRun { opened = day.runs.first { $0.number == number } }
+            let store = model.store, id = day.id
+            track = await Task.detached { store.track(for: id) }.value
+            lines = day.lines(on: track)
+            await photos.load(day, track: track)
+            if model.demoScreen == "photos" { ScreenshotSignal.note("\(photos.spots.count) photos") }
+            if model.demoScreen == "share" { shares = true }
+            gpx = await exportFile()
         }
+    }
+
+    private var map: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { showsMap = true } label: {
+                DayMap(lines: lines, photos: photos.spots, moves: false)
+                    .frame(height: 230)
+                    .allowsHitTesting(false)
+                    .clipShape(.rect(cornerRadius: 28))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement()
+            .accessibilityLabel(photos.spots.isEmpty ? "Map of your runs" : "Map of your runs with \(photos.spots.count) photos")
+            .accessibilityAddTraits(.isButton)
+            switch photos.access {
+            case .notDetermined:
+                photoButton("Show photos from this day") { Task { await photos.ask(day, track: track) } }
+            case .denied:
+                photoButton("Photos are turned off in Settings") {
+                    if let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
+                }
+            default:
+                EmptyView()
+            }
+        }
+    }
+
+    private func photoButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: "photo.on.rectangle")
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(.white, in: .rect(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ run: Run) -> some View {
@@ -138,11 +191,11 @@ struct DayView: View {
     }
 
     private func exportFile() async -> URL? {
-        let store = model.store, day = day
+        let points = track, day = day
         return await Task.detached {
             let name = "Ski day \(day.start.formatted(.iso8601.year().month().day()))"
             let url = URL.temporaryDirectory.appending(path: "\(name).gpx")
-            let text = GPX.file(name: day.resort ?? name, points: store.track(for: day.id))
+            let text = GPX.file(name: day.resort ?? name, points: points)
             return (try? text.write(to: url, atomically: true, encoding: .utf8)) == nil ? nil : url
         }.value
     }

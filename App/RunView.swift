@@ -15,6 +15,8 @@ struct RunView: View {
     @State private var graph = Graph.speed
     @State private var points: [TrackPoint] = []
     @State private var others: [TrackPoint] = []
+    @State private var photos = DayPhotos()
+    @State private var opened: PhotoSpot?
     private let units = Units.current
 
     /// The best other run on the same piste that day.
@@ -64,7 +66,9 @@ struct RunView: View {
             func part(_ r: Run) -> [TrackPoint] { r.last < all.count ? Array(all[r.first...r.last]) : [] }
             points = part(run)
             others = rival.map(part) ?? []
+            await photos.load(day, track: all)
         }
+        .fullScreenCover(item: $opened) { PhotoViewer(photos: ownPhotos, day: day, selected: $0.id) }
     }
 
     private func stat(_ value: String, _ name: String) -> some View {
@@ -78,6 +82,8 @@ struct RunView: View {
 
     // MARK: Map
 
+    private var ownPhotos: [PhotoSpot] { photos.spots.filter { $0.run == run.number } }
+
     private var track: some View {
         Map(interactionModes: [.pan, .zoom]) {
             ForEach(bands) { band in
@@ -87,6 +93,12 @@ struct RunView: View {
             if let first = points.first, let last = points.last {
                 Annotation("Start", coordinate: first.coordinate.map) { dot(.white) }.annotationTitles(.hidden)
                 Annotation("End", coordinate: last.coordinate.map) { dot(Palette.ink) }.annotationTitles(.hidden)
+            }
+            ForEach(PhotoSpot.groups(ownPhotos, within: 60)) { group in
+                Annotation("Photo", coordinate: group.place.map) {
+                    Button { opened = group.photos[0] } label: { PhotoPin(group: group) }.buttonStyle(.plain)
+                }
+                .annotationTitles(.hidden)
             }
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))

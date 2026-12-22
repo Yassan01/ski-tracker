@@ -52,6 +52,12 @@ public struct Units: Hashable, Sendable {
 
     public func speedText(_ v: Double) -> String { "\(speed(v)) \(speedUnit)" }
     public func heightText(_ v: Double) -> String { "\(height(v).formatted()) \(heightUnit)" }
+    /// For short distances, rounded to what matters when looking for someone.
+    public func distanceText(_ meters: Double) -> String {
+        let short = metric ? meters : meters * 3.280_84
+        guard short < 995 else { return lengthText(meters) }
+        return "\(Int((short / 10).rounded()) * 10) \(heightUnit)"
+    }
     public func lengthText(_ v: Double) -> String { "\(length(v).formatted(.number.precision(.fractionLength(1)))) \(lengthUnit)" }
 }
 

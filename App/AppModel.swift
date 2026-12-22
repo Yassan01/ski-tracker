@@ -10,6 +10,7 @@ final class AppModel {
 
     var tab = Tab.today
     var showsLive = false
+    var showsFriends = false
     var notice: String?
     /// The day opened from the Today or Season tab.
     var todayPath: [SkiDay] = []
@@ -28,6 +29,7 @@ final class AppModel {
     var care = SkiCare() { didSet { store.store(care, "care") } }
 
     let store: DayStore
+    let friends: FriendsModel
     let isDemo: Bool
     private let sensors = SkiSensors()
     private let link = DeviceLink()
@@ -49,17 +51,21 @@ final class AppModel {
         if let i = arguments.firstIndex(of: "-demo"), i + 1 < arguments.count {
             isDemo = true
             store = DayStore(folder: .temporaryDirectory.appending(path: "Demo"))
+            friends = FriendsModel(store: store)
             showDemo(arguments[i + 1])
             return
         }
         isDemo = false
         store = DayStore()
+        friends = FriendsModel(store: store)
         days = store.days()
         area = store.area()
         care = store.load(SkiCare.self, "care") ?? SkiCare()
         lastLift = store.load(LastLift.self, "lastLift") ?? LastLift()
         recover()
         connect()
+        // Left over if the app was closed before the server could be told.
+        if friends.group?.isVisible == true { friends.stop() }
         if sensors.permission == .authorizedWhenInUse || sensors.permission == .authorizedAlways { findArea() }
     }
 
@@ -95,6 +101,7 @@ final class AppModel {
         own = nil
         showsLive = false
         link.sendStopped()
+        friends.stop()
         endActivity()
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         guard let day = engine.finish() else {
@@ -114,6 +121,7 @@ final class AppModel {
         engine.add(point)
         own = engine.live
         link.send(engine.live)
+        friends.share(engine.live)
         updateActivity(engine.live)
         if point.time.timeIntervalSince(lastCheckpoint) > 30 {
             lastCheckpoint = point.time
@@ -164,15 +172,34 @@ final class AppModel {
             if live != nil, remote == nil, own == nil { showsLive = true }
             if live == nil { showsLive = own != nil }
             remote = live
+            // The watch has no friends of its own, so the phone passes its position on.
+            if own == nil {
+                if let live { friends.share(live) } else { friends.stop() }
+            }
         }
         link.onEnd = { [weak self] in self?.end() }
         link.onDay = { [weak self] package in
             guard let self else { return }
             remote = nil
             showsLive = own != nil
+            if own == nil { friends.stop() }
             keep(package.day, track: package.track)
         }
         link.activate()
+    }
+
+    // MARK: Friends
+
+    /// Handles a tapped invite link.
+    func open(_ url: URL) {
+        friends.open(url.absoluteString)
+        guard showsLive else { showsFriends = true; return }
+        showsLive = false
+        Task {
+            // The live screen has to be gone before another one can open.
+            try? await Task.sleep(for: .milliseconds(700))
+            showsFriends = true
+        }
     }
 
     // MARK: Pistes
@@ -251,8 +278,10 @@ final class AppModel {
     // MARK: Demo
 
     /// Fills the app with the made-up resort, for screenshots: `-demo today`, `run`, `lift`, `day`, `track`,
-    /// `map`, `season` or `card`. `record` presses Start for real.
+    /// `map`, `season`, `card`, `share` or `photos`. `friends` and `group` need a friends server on port 8787 of the
+    /// same computer. `record` presses Start for real.
     private func showDemo(_ screen: String) {
+        demoScreen = screen
         let today = Date()
         area = Demo.area
         watchReady = true
@@ -274,6 +303,23 @@ final class AppModel {
             start()
         case "card":
             showsCards = true
+        case "share":
+            todayPath = [days[0]]
+        case "photos":
+            #if targetEnvironment(simulator)
+            Task {
+                await DayPhotos.addSamples(to: days[0], track: store.track(for: days[0].id))
+                todayPath = [days[0]]
+            }
+            #endif
+        case "friends", "group":
+            let live = Demo.engine(on: today, until: 794).live
+            own = live
+            tab = .map
+            Task {
+                await friends.showDemo(on: URL(string: "http://localhost:8787")!, live: live)
+                if screen == "group" { showsFriends = true } else { friends.selected = friends.people.first?.id }
+            }
         case "map":
             own = Demo.engine(on: today, until: 794).live
             tab = .map
@@ -288,6 +334,7 @@ final class AppModel {
         }
     }
 
+    private(set) var demoScreen: String?
     private(set) var showsCards = false
     /// Lets the screenshot run open a run directly.
     private(set) var opensRun: Int?

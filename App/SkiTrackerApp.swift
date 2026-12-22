@@ -35,6 +35,8 @@ struct RootView: View {
         }
         .onAppear { ScreenshotSignal.send() }
         .fullScreenCover(isPresented: $model.showsLive) { LiveView() }
+        .sheet(isPresented: $model.showsFriends) { FriendsSheet() }
+        .onOpenURL { model.open($0) }
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button("OK") {}
         }

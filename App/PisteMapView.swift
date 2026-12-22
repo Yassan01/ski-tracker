@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PisteMapView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var camera = MapCameraPosition.automatic
     @State private var selected: PisteTag?
     @State private var hidden: Set<String> = []
@@ -38,7 +39,10 @@ struct PisteMapView: View {
             ForEach(signs) { piste in
                 if !isHidden(piste.tag) {
                     Annotation(piste.tag.title, coordinate: piste.line[piste.line.count / 2].map) {
-                        Button { selected = piste.tag } label: {
+                        Button {
+                            selected = piste.tag
+                            model.friends.selected = nil
+                        } label: {
                             PisteBadge(tag: piste.tag, size: 34)
                                 .overlay(Circle().stroke(.white, lineWidth: 3))
                                 .frame(width: 44, height: 44)
@@ -49,6 +53,15 @@ struct PisteMapView: View {
                     .annotationTitles(.hidden)
                 }
             }
+            ForEach(model.friends.people) { friend in
+                Annotation(friend.position.name, coordinate: friend.position.place.map, anchor: .bottom) {
+                    Button { model.friends.selected = friend.id } label: {
+                        FriendPin(friend: friend, now: model.friends.checked, selected: friend.id == model.friends.selected)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .annotationTitles(.hidden)
+            }
             if !model.isDemo { UserAnnotation() }
         }
         .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll))
@@ -56,6 +69,23 @@ struct PisteMapView: View {
         .safeAreaInset(edge: .bottom) { sheet }
         .onAppear {
             if selected == nil { selected = model.live?.lastRun?.piste ?? signs.first?.tag }
+        }
+        .onChange(of: model.friends.selected) { if !model.isDemo { goToFriend() } }
+        .task(id: scenePhase) {
+            // Only while the map is on screen, to save battery.
+            while !Task.isCancelled, scenePhase == .active, !model.isDemo {
+                await model.friends.refresh()
+                try? await Task.sleep(for: .seconds(15))
+            }
+        }
+    }
+
+    private var friend: Friend? { model.friends.people.first { $0.id == model.friends.selected } }
+
+    private func goToFriend() {
+        guard let friend else { return }
+        withAnimation {
+            camera = .region(MKCoordinateRegion(center: friend.position.place.map, latitudinalMeters: 1800, longitudinalMeters: 1800))
         }
     }
 
@@ -89,20 +119,33 @@ struct PisteMapView: View {
 
     private var sheet: some View {
         VStack(alignment: .trailing, spacing: 12) {
-            if model.isRecording {
-                Button { model.showsLive = true } label: {
-                    Text(recordingText)
+            HStack(spacing: 8) {
+                Button { model.showsFriends = true } label: {
+                    Label(model.friends.people.isEmpty ? "Friends" : "\(model.friends.people.count)", systemImage: "person.2.fill")
                         .font(.subheadline.bold())
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(Palette.marker, in: .capsule)
+                        .background(.white, in: .capsule)
                 }
-                .buttonStyle(.plain)
-                .padding(.trailing, 16)
+                .accessibilityLabel(model.friends.people.isEmpty ? "Friends" : "\(model.friends.people.count) friends on the mountain")
+                if model.isRecording {
+                    Button { model.showsLive = true } label: {
+                        Text(recordingText)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Palette.ink)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 44)
+                            .background(Palette.marker, in: .capsule)
+                    }
+                }
             }
+            .buttonStyle(.plain)
+            .padding(.trailing, 16)
             VStack(alignment: .leading, spacing: 10) {
-                if let selected {
+                if let friend {
+                    FriendDetails(friend: friend)
+                } else if let selected {
                     details(selected)
                 } else if model.loadingArea {
                     Text("Loading pistes").font(.headline)

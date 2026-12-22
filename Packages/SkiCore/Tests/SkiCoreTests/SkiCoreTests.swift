@@ -200,6 +200,80 @@ final class SkiCoreTests: XCTestCase {
         XCTAssertTrue(a.contains(home))
     }
 
+    // MARK: Photos
+
+    func testPhotosLandOnTheTrack() {
+        let (day, track) = Demo.day(on: morning)
+        let run = day.runs[1]
+        let onRun = track[(run.first + run.last) / 2], onLift = track[run.first - 100]
+        func stamp(_ id: String, _ time: Date, _ place: Coordinate?) -> PhotoStamp { PhotoStamp(id: id, time: time, place: place) }
+        let spots = PhotoSpot.find([
+            stamp("run", onRun.time.addingTimeInterval(0.4), onRun.coordinate.moved(east: 80, north: 0)),
+            stamp("lift", onLift.time, onLift.coordinate),
+            stamp("sent by a friend", onRun.time, nil),
+            stamp("somewhere else", onRun.time, onRun.coordinate.moved(east: 5000, north: 0)),
+            stamp("before the day", track[0].time.addingTimeInterval(-600), track[0].coordinate)
+        ], on: track, runs: day.runs)
+        XCTAssertEqual(spots.map(\.id), ["lift", "run"])
+        XCTAssertEqual(spots.map(\.run), [nil, 2])
+        XCTAssertEqual(spots[1].place, onRun.coordinate)
+        XCTAssertEqual(PhotoSpot.find([stamp("a", morning, home)], on: [], runs: []), [])
+    }
+
+    func testPhotosCloseTogetherShareAPin() {
+        let spots = [0.0, 30, 400].map { PhotoSpot(id: "\($0)", time: morning, place: home.moved(east: $0, north: 0), run: 1) }
+        XCTAssertEqual(PhotoSpot.groups(spots, within: 100).map { $0.photos.count }, [2, 1])
+        XCTAssertEqual(PhotoSpot.groups(spots, within: 10).count, 3)
+    }
+
+    // MARK: Friends
+
+    func testInviteLinksSurviveTheTrip() throws {
+        let key = Data((0..<32).map { UInt8($0 * 8 &+ 3) })
+        let invite = try XCTUnwrap(Invite(server: URL(string: "https://ski.example.com")!, key: key))
+        XCTAssertEqual(invite.link.absoluteString, "https://ski.example.com/join#\(key.base64url)")
+        XCTAssertEqual(Invite(invite.link.absoluteString), invite)
+        XCTAssertEqual(Invite("  \(invite.link.absoluteString)\n"), invite)
+        XCTAssertEqual(Invite("skitracker://join?server=https%3A%2F%2Fski.example.com&key=\(key.base64url)"), invite)
+    }
+
+    func testBadInvitesAreRefused() {
+        let key = Data(repeating: 7, count: 32).base64url
+        for text in ["", "hello", "https://ski.example.com/join", "https://ski.example.com/join#short", "https://ski.example.com/other#\(key)",
+                     "http://ski.example.com/join#\(key)", "skitracker://join?server=http%3A%2F%2Fski.example.com&key=\(key)",
+                     "skitracker://join?key=\(key)", "https://user:pass@ski.example.com/join#\(key)"] {
+            XCTAssertNil(Invite(text), text)
+        }
+    }
+
+    func testServerAddressesAreCleanedUp() {
+        XCTAssertEqual(Invite.server(from: " Ski.Example.com/ ")?.absoluteString, "https://ski.example.com")
+        XCTAssertEqual(Invite.server(from: "https://ski.example.com:8443/join")?.absoluteString, "https://ski.example.com:8443")
+        XCTAssertEqual(Invite.server(from: "http://localhost:8787")?.absoluteString, "http://localhost:8787")
+        XCTAssertNil(Invite.server(from: "http://ski.example.com"))
+        XCTAssertNil(Invite.server(from: "ski"))
+    }
+
+    func testFriendPositionFollowsTheDay() throws {
+        XCTAssertNil(FriendPosition(name: "Anna", live: LiveState(started: morning)))
+        let run = try XCTUnwrap(FriendPosition(name: "Anna", live: Demo.engine(on: morning, until: 726).live))
+        XCTAssertEqual(run.phase, .run)
+        XCTAssertEqual(run.piste?.name, "Nordhang")
+        XCTAssertNil(run.lift)
+        let lift = try XCTUnwrap(FriendPosition(name: "Anna", live: Demo.engine(on: morning, until: 794).live))
+        XCTAssertEqual(lift.lift, "Nordbahn")
+        XCTAssertNil(lift.piste)
+        XCTAssertEqual(lift.age(at: lift.time.addingTimeInterval(60)), .fresh)
+        XCTAssertEqual(lift.age(at: lift.time.addingTimeInterval(600)), .old)
+        XCTAssertEqual(lift.age(at: lift.time.addingTimeInterval(8000)), .gone)
+        XCTAssertEqual(try JSONDecoder().decode(FriendPosition.self, from: JSONEncoder().encode(lift)), lift)
+    }
+
+    func testShortDistances() {
+        XCTAssertEqual(Units(metric: true).distanceText(618), "620 m")
+        XCTAssertEqual(Units(metric: false).distanceText(100), "330 ft")
+    }
+
     // MARK: Extras
 
     func testSeasonStartsInSeptember() {
