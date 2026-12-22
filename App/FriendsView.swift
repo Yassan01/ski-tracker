@@ -20,7 +20,9 @@ extension FriendPosition {
     func way(from live: LiveState?) -> String? {
         guard let here = live?.place, let height = live?.altitude else { return nil }
         let units = Units.current, rise = altitude - height
-        let away = "\(units.distanceText(here.distance(to: place))) away"
+        let distance = here.distance(to: place)
+        if distance < 25, abs(rise) < 20 { return "Right next to you" }
+        let away = "\(units.distanceText(distance)) away"
         return abs(rise) < 20 ? away : "\(away), \(units.distanceText(abs(rise))) \(rise > 0 ? "higher" : "lower")"
     }
 }
