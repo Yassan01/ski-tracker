@@ -125,8 +125,13 @@ struct WatchLift: View {
                 }
                 Spacer(minLength: 0)
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    Text("\(units.speed(run.topSpeed))").font(.figure(96)).padding(.vertical, -16)
-                    Text("\(units.speedUnit) top").font(.headline)
+                    Text("\(units.speed(run.topSpeed))")
+                        .font(.figure(84))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .layoutPriority(1)
+                        .padding(.vertical, -14)
+                    Text("\(units.speedUnit)\ntop").font(.headline).fixedSize()
                 }
                 Spacer(minLength: 0)
                 HStack {
@@ -141,7 +146,7 @@ struct WatchLift: View {
                 Spacer(minLength: 0)
             }
             Rectangle().fill(.white.opacity(0.3)).frame(height: 1).padding(.vertical, 5)
-            Label(status, systemImage: live.phase == .lift ? "cablecar.fill" : "location.fill")
+            Label { Text(status) } icon: { PhaseIcon(onLift: live.phase == .lift, size: 20) }
                 .font(.body.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -201,7 +206,7 @@ struct WatchWarning: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Last lift up in").font(.headline)
             HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text("\(lastLift.warnMinutes)").font(.figure(92)).padding(.vertical, -14)
+                Text("\(lastLift.warnMinutes)").font(.figure(92)).lineLimit(1).minimumScaleFactor(0.5).padding(.vertical, -14)
                 Text("min").font(.title3.bold())
             }
             Text(lastLift.time(on: Date()).formatted(date: .omitted, time: .shortened)).font(.headline)

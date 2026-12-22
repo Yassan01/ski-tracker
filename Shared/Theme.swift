@@ -120,6 +120,45 @@ struct SlopeWedge: Shape {
     }
 }
 
+/// A gondola on its cable. Apple's cable car symbol is a street tram.
+struct Gondola: Shape {
+    func path(in rect: CGRect) -> Path {
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x / 42 * rect.width, y: rect.minY + y / 42 * rect.height)
+        }
+        return Path { p in
+            p.move(to: at(4, 14))
+            p.addLine(to: at(38, 4))
+            p.move(to: at(21, 9))
+            p.addLine(to: at(21, 19))
+            p.addRoundedRect(
+                in: CGRect(origin: at(10, 19), size: CGSize(width: rect.width * 22 / 42, height: rect.height * 18 / 42)),
+                cornerSize: CGSize(width: rect.width * 3 / 42, height: rect.height * 3 / 42)
+            )
+            p.move(to: at(10, 28))
+            p.addLine(to: at(32, 28))
+        }
+    }
+}
+
+/// Gondola on a lift, location arrow while waiting.
+struct PhaseIcon: View {
+    var onLift: Bool
+    var size: CGFloat
+
+    var body: some View {
+        Group {
+            if onLift {
+                Gondola().stroke(style: StrokeStyle(lineWidth: size * 0.085, lineCap: .round, lineJoin: .round))
+            } else {
+                Image(systemName: "location.fill").font(.system(size: size * 0.7))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The mountain line on the Start button.
 struct Ridge: Shape {
     func path(in rect: CGRect) -> Path {

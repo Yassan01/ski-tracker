@@ -135,8 +135,7 @@ struct LiftView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                Image(systemName: live.phase == .lift ? "cablecar.fill" : "location.fill")
-                    .font(.system(size: 30))
+                PhaseIcon(onLift: live.phase == .lift, size: 42)
                     .foregroundStyle(.white)
                     .frame(width: 68, height: 68)
                     .background(Palette.ink, in: .rect(cornerRadius: 16))

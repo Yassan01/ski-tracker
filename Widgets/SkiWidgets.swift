@@ -17,7 +17,11 @@ struct SkiLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    PisteBadge(tag: context.state.piste, size: 40)
+                    if context.state.phase == .run {
+                        PisteBadge(tag: context.state.piste, size: 40)
+                    } else {
+                        PhaseIcon(onLift: context.state.phase == .lift, size: 36)
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.title).font(.headline).lineLimit(1)
@@ -29,7 +33,11 @@ struct SkiLiveActivity: Widget {
                     Text(context.state.detail)
                 }
             } compactLeading: {
-                PisteBadge(tag: context.state.piste, size: 24)
+                if context.state.phase == .run {
+                    PisteBadge(tag: context.state.piste, size: 24)
+                } else {
+                    PhaseIcon(onLift: context.state.phase == .lift, size: 22).foregroundStyle(.white)
+                }
             } compactTrailing: {
                 Text(context.state.figure).font(.figure(20))
             } minimal: {
@@ -83,8 +91,7 @@ struct LockScreenCard: View {
                 if state.phase == .run {
                     PisteBadge(tag: state.piste, size: 50, inverted: true)
                 } else {
-                    Image(systemName: state.phase == .lift ? "cablecar.fill" : "location.fill")
-                        .font(.title2)
+                    PhaseIcon(onLift: state.phase == .lift, size: 32)
                         .foregroundStyle(Palette.ink)
                         .frame(width: 50, height: 50)
                         .background(.white, in: .rect(cornerRadius: 12))
