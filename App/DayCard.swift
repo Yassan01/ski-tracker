@@ -129,7 +129,7 @@ struct ShareDaySheet: View {
     var day: SkiDay
     var lines: [RunLine]
     var photos: [PhotoSpot]
-    @State private var style = DayCard.Style.runs
+    @State var style = DayCard.Style.runs
     @State private var picked: String?
     @State private var photo: UIImage?
     @State private var file: URL?

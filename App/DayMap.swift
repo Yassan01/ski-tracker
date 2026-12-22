@@ -30,6 +30,7 @@ struct DayMap: View {
 }
 
 struct DayMapScreen: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var day: SkiDay
     var lines: [RunLine]
@@ -50,5 +51,10 @@ struct DayMapScreen: View {
                     .padding(16)
             }
             .fullScreenCover(item: $opened) { PhotoViewer(photos: photos, day: day, selected: $0.id) }
+            .task {
+                guard model.demoScreen == "viewer" else { return }
+                try? await Task.sleep(for: .seconds(1))
+                opened = photos.first
+            }
     }
 }

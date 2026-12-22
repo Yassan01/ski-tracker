@@ -51,6 +51,9 @@ final class DayPhotos {
     #if targetEnvironment(simulator)
     /// Puts drawn photos in the simulator's library, so the screenshots go through the real photo search.
     static func addSamples(to day: SkiDay, track: [TrackPoint]) async {
+        let earlier = DayPhotos()
+        await earlier.load(day, track: track)
+        guard earlier.spots.isEmpty else { return }
         let midnight = Calendar.current.startOfDay(for: day.start)
         let moments = [592.0, 592.2, 650, 702].compactMap { minute in
             track.first { $0.time >= midnight.addingTimeInterval(minute * 60) }

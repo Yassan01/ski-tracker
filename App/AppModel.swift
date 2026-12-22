@@ -305,7 +305,7 @@ final class AppModel {
             showsCards = true
         case "share":
             todayPath = [days[0]]
-        case "photos":
+        case "photos", "photocard", "viewer":
             #if targetEnvironment(simulator)
             Task {
                 await DayPhotos.addSamples(to: days[0], track: store.track(for: days[0].id))

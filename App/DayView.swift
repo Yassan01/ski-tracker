@@ -120,7 +120,9 @@ struct DayView: View {
         } message: {
             Text("The recording is removed from this iPhone and can't be brought back.")
         }
-        .sheet(isPresented: $shares) { ShareDaySheet(day: day, lines: lines, photos: photos.spots) }
+        .sheet(isPresented: $shares) {
+            ShareDaySheet(day: day, lines: lines, photos: photos.spots, style: model.demoScreen == "photocard" ? .photo : .runs)
+        }
         .fullScreenCover(isPresented: $showsMap) { DayMapScreen(day: day, lines: lines, photos: photos.spots) }
         .task {
             if let number = model.opensRun { opened = day.runs.first { $0.number == number } }
@@ -128,8 +130,14 @@ struct DayView: View {
             track = await Task.detached { store.track(for: id) }.value
             lines = day.lines(on: track)
             await photos.load(day, track: track)
-            if model.demoScreen == "photos" { ScreenshotSignal.note("\(photos.spots.count) photos") }
-            if model.demoScreen == "share" { shares = true }
+            switch model.demoScreen {
+            case "photos": ScreenshotSignal.note("\(photos.spots.count) photos")
+            case "viewer":
+                ScreenshotSignal.note("\(photos.spots.count) photos")
+                showsMap = true
+            case "share", "photocard": shares = true
+            default: break
+            }
             gpx = await exportFile()
         }
     }

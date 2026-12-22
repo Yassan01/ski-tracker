@@ -48,7 +48,7 @@ xcodegen
 open SkiTracker.xcodeproj
 ```
 
-To see it with a simulated day, add the launch arguments `-demo run`. The other screens are `today`, `lift`, `day`, `track`, `map`, `season`, `share` and `photos`. `friends` and `group` need the friends server running on port 8787: `PORT=8787 node server/server.js`.
+To see it with a simulated day, add the launch arguments `-demo run`. The other screens are `today`, `lift`, `day`, `track`, `map`, `season`, `share`, `photos`, `photocard` and `viewer`. `friends` and `group` need the friends server running on port 8787: `PORT=8787 node server/server.js`.
 
 The tracking logic is a separate package without any Apple frameworks, so its tests also run on Linux:
 

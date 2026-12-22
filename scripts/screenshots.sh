@@ -15,7 +15,7 @@ if [ "$2" = watch ]; then
 else
   want='^iPhone \d+ Pro$'
   built=$products/Release-iphonesimulator/SkiTracker.app
-  screens="today run lift day track map season card share photos friends group record"
+  screens="today run lift day track map season card share friends group record photos photocard viewer"
 fi
 
 device=$(xcrun simctl list devices available --json | python3 -c '
@@ -37,6 +37,11 @@ xcrun simctl install "$device" "$built"
 xcrun simctl privacy "$device" grant location "$bundle" || true
 if [ "$2" = phone ]; then
   xcrun simctl privacy "$device" grant photos "$bundle" || true
+  # simctl writes the old kind of photo permission, which iOS then ignores. Version 2 is the current kind.
+  permissions=~/Library/Developer/CoreSimulator/Devices/$device/data/Library/TCC/TCC.db
+  sqlite3 "$permissions" "UPDATE access SET auth_value = 2, auth_version = 2 WHERE service = 'kTCCServicePhotos'" || true
+  xcrun simctl spawn "$device" launchctl stop com.apple.tccd || true
+  echo "photo permission: $(sqlite3 "$permissions" "SELECT client, auth_value, auth_version FROM access WHERE service LIKE 'kTCCServicePhotos%'" | tr '\n' ' ')"
   # The simulator shares the Mac's network, so the app talks to a real friends server.
   PORT=8787 node server/server.js &
   server=$!
@@ -50,8 +55,8 @@ failed=0
 for screen in $screens; do
   rm -f "$ready" "$note"
   case $screen in
-    share) expected="card 1080x1350" ;;
-    photos) expected="4 photos" ;;
+    share|photocard) expected="card 1080x1350" ;;
+    photos|viewer) expected="4 photos" ;;
     friends|group) expected="3 friends, no problem" ;;
     *) expected= ;;
   esac
@@ -72,7 +77,7 @@ for screen in $screens; do
     fi
   fi
   # Let animations finish, and give maps time to load.
-  case $screen in track|map|record|photos|friends|group) sleep 6 ;; *) sleep 2 ;; esac
+  case $screen in track|map|record|photos|photocard|viewer|friends|group) sleep 6 ;; *) sleep 2 ;; esac
   running=$(xcrun simctl spawn "$device" launchctl list)
   if [[ $running != *"$bundle"* ]]; then
     echo "error: $2-$screen closed by itself"
