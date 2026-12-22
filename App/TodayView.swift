@@ -46,7 +46,8 @@ struct TodayView: View {
             if let end = model.worksUntil, end < Date() + 14 * 86_400 {
                 let soon = end < Date() + 2 * 86_400
                 Label(
-                    "\(soon ? "Renew it soon: works" : "Works") until \(end.formatted(.dateTime.weekday().day().month().hour().minute()))",
+                    soon ? "Renew soon: works until \(end.formatted(.dateTime.weekday().hour().minute()))"
+                        : "Works until \(end.formatted(.dateTime.weekday().day().month().hour().minute()))",
                     systemImage: soon ? "exclamationmark.triangle.fill" : "clock"
                 )
                 .font(.subheadline.weight(soon ? .bold : .regular))
